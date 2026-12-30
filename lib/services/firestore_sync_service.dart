@@ -6,6 +6,7 @@ import '../models/song.dart';
 import '../models/playlist.dart';
 import 'database_service.dart';
 import 'crash_reporting_service.dart';
+import 'supabase_sync_service.dart';
 
 class FirestoreSyncService {
   static final FirestoreSyncService instance = FirestoreSyncService._internal();
@@ -58,6 +59,12 @@ class FirestoreSyncService {
         'firestore_sync_service.dart:syncUserProfile',
       );
     }
+    await SupabaseSyncService.instance.syncProfile(
+      email: user.email ?? '',
+      displayName: user.displayName ?? DatabaseService.instance.userName,
+      bio: customBio ?? DatabaseService.instance.userBio,
+      avatarUrl: user.photoURL ?? DatabaseService.instance.userAvatarUrl,
+    );
   }
 
   /// Update profile metadata in Cloud Firestore
@@ -85,6 +92,13 @@ class FirestoreSyncService {
         'firestore_sync_service.dart:updateProfileInCloud',
       );
     }
+    final db = DatabaseService.instance;
+    await SupabaseSyncService.instance.syncProfile(
+      email: FirebaseAuth.instance.currentUser?.email ?? db.userEmail,
+      displayName: name ?? db.userName,
+      bio: bio ?? db.userBio,
+      avatarUrl: avatarUrl ?? db.userAvatarUrl,
+    );
   }
 
   /// Initial full sync when user logs in
@@ -98,6 +112,14 @@ class FirestoreSyncService {
       await _pullFavoritesFromCloud(user.uid);
       await _pullPlaylistsFromCloud(user.uid);
       await _pullHistoryFromCloud(user.uid);
+      final db = DatabaseService.instance;
+      await SupabaseSyncService.instance.syncSnapshot(
+        favorites: db.favoriteSongs.map((song) => song.toJson()).toList(),
+        playlists: db.customPlaylists
+            .map((playlist) => playlist.toJson())
+            .toList(),
+        history: db.historySongs.map((song) => song.toJson()).toList(),
+      );
       _startRealtimeListeners(user.uid);
     } catch (e) {
       CrashReportingService.swallow(
@@ -135,6 +157,10 @@ class FirestoreSyncService {
         'firestore_sync_service.dart:pushFavoriteToCloud',
       );
     }
+    await SupabaseSyncService.instance.syncFavorite(
+      song.toJson(),
+      isFavorited,
+    );
   }
 
   /// Push custom playlist to Cloud Firestore
@@ -159,6 +185,7 @@ class FirestoreSyncService {
         'firestore_sync_service.dart:pushPlaylistToCloud',
       );
     }
+    await SupabaseSyncService.instance.syncPlaylist(playlist.toJson());
   }
 
   /// Delete playlist from Cloud Firestore
@@ -181,6 +208,7 @@ class FirestoreSyncService {
         'firestore_sync_service.dart:deletePlaylistFromCloud',
       );
     }
+    await SupabaseSyncService.instance.deletePlaylist(playlistId);
   }
 
   /// Push collaborative shared playlist to global shared_playlists collection
@@ -225,6 +253,7 @@ class FirestoreSyncService {
         'firestore_sync_service.dart:pushSharedPlaylistToCloud',
       );
     }
+    await SupabaseSyncService.instance.syncPlaylist(playlist.toJson());
   }
 
   /// Push history record to Cloud Firestore
@@ -249,6 +278,7 @@ class FirestoreSyncService {
         'firestore_sync_service.dart:pushHistoryToCloud',
       );
     }
+    await SupabaseSyncService.instance.syncHistory(song.toJson());
   }
 
   Future<void> _pullFavoritesFromCloud(String uid) async {
@@ -513,6 +543,7 @@ class FirestoreSyncService {
       CrashReportingService.swallow(error, 'firestore_sync_service.dart:372');
     }
     cancelRealtimeListeners();
+    await SupabaseSyncService.instance.deleteUserData();
     try {
       final userDocRef = _firestore.collection('users').doc(uid);
 

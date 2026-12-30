@@ -58,5 +58,6 @@ android/build/
 .vercel
 .env*
 !.env.example
+node_modules/
 ytmusicapi-main/
 api-samples-master/
