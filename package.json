@@ -2,8 +2,14 @@
   "name": "jumbo-music",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "description": "Jumbo Music - High Fidelity Live Streaming Music App",
   "scripts": {
     "build": "bash vercel-build.sh"
+  },
+  "dependencies": {
+    "@supabase/server": "^1.10.0"
   }
 }

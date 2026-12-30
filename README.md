@@ -110,6 +110,28 @@ Deploy Cloud Firestore Security Rules and Web Hosting:
 firebase deploy --only hosting,firestore:rules
 ```
 
+## Supabase Secondary Sync
+
+Firebase Auth and Firestore remain the primary services. Signed-in profiles,
+favorites, playlists, and listening history are also copied to Supabase through
+the authenticated `/api/supabase-sync` Vercel endpoint.
+
+1. Apply `supabase/migrations/20261230213000_create_jumbo_music_sync.sql` in
+   the Supabase SQL Editor.
+2. In Supabase, enable Firebase under **Authentication → Third-party Auth** and
+   set the Firebase project ID to `jumbo-music-ff58c`. This lets Supabase
+   PostgREST accept Firebase ID tokens under the RLS policies in the migration.
+3. Configure the Vercel backend environment from `.env.example`. The
+   `SUPABASE_SECRET_KEY` is intentionally not used by this user-scoped endpoint;
+   never add it to Flutter build flags or client code.
+4. Set `SUPABASE_SYNC_API_URL` with `--dart-define` for client builds if the
+   API is deployed at a different Vercel URL. Add any custom web-app origin to
+   the comma-separated `SUPABASE_SYNC_ALLOWED_ORIGINS` Vercel environment value.
+
+The supplied Supabase secret key was redacted, so it is not included in the
+repository. The migration must be applied to the live project and the backend
+environment configured before remote writes can succeed.
+
 ---
 
 ## 📦 Compile-Time Environment Flags

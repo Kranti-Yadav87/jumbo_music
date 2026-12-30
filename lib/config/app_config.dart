@@ -44,6 +44,12 @@ class AppConfig {
     defaultValue: 'https://jumbo-music-ff58c.web.app',
   );
 
+  /// Vercel API endpoint used for the secondary Supabase data copy.
+  static const String supabaseSyncApiUrl = String.fromEnvironment(
+    'SUPABASE_SYNC_API_URL',
+    defaultValue: 'https://jumbo-music-kappa.vercel.app/api/supabase-sync',
+  );
+
   /// Android APK published by .github/workflows/build-apk.yml
   static const String apkDownloadUrl = String.fromEnvironment(
     'APK_URL',
